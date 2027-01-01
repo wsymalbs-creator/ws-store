@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>متجر فريق وس</title>
+<meta name="claude:search" content="متجر لفريق وس: يختار العضو اسمه ويشتري حيوانات فتنخصم من رصيده، مع إضافة حيوانات جديدة وسجل مشتريات.">
+<style>
+:root{--bg:#f6f4ee;--card:#fff;--tx:#1d1b16;--ac:#b7791f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14131a;--card:#22202c;--tx:#f2efe6;--ac:#ffcc40;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#14131a;--card:#22202c;--tx:#f2efe6;--ac:#ffcc40;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:16px}
+.c{background:var(--card);border-radius:14px;padding:12px;margin:8px 0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+input,select,button{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--ac);border-radius:10px;padding:10px;min-width:0}
+select,.f input,.f button{width:100%;box-sizing:border-box;margin:4px 0}
+button{color:var(--ac);font-weight:700}
+#msg{font-weight:700;color:var(--ac);min-height:1.5em}
+</style></head><body><main>
+<h1>🛒 متجر فريق وس</h1><div id="msg">جاري التحميل…</div>
+<div id="login" class="f"><select id="ln"><option value="">اختر اسمك</option><option value="ahmad">أحمد</option><option value="assistant">المساعد</option><option value="bella">بيلا</option><option value="joud">جود</option><option value="khalil">خليل</option><option value="noor">نور</option><option value="waseem">وسيم</option></select><input id="lp" type="password" placeholder="كلمة السر"><button id="go">دخول</button></div>
+<div id="app" hidden>
+<div class="c"><b id="bal"></b><button id="out">خروج</button></div>
+<div id="news" class="c" hidden></div>
+<div id="party" class="c" hidden></div>
+<div id="mine"></div>
+<div class="f"><button id="hb">🏠 بيتي</button><select id="hs" aria-label="بيت مين" hidden></select></div><div id="house" hidden></div>
+<div id="gifts"></div>
+<h2>الحيوانات</h2><div class="f"><label for="gt">🎁 الشرا لمين؟</label><select id="gt"></select></div><div id="shop"></div>
+<div id="adm" class="f" hidden>
+<h2>👑 لوحة الرئيس</h2>
+<details><summary>📢 احكي للفريق</summary><input id="sp" value="وسيم الرئيس" placeholder="اسم المتحدث"><input id="say" placeholder="اكتب رسالتك"><button id="mic">🎤 احكي بصوتك</button><button id="talk">انشر</button></details>
+<details><summary>⚡ أعلن حدث</summary><input id="evn" value="الذهب" placeholder="اسم الحدث"><button id="evb">أعلن الحدث</button></details>
+<details><summary>🎁 سحب على نقاط</summary><input id="rv" type="number" min="1" placeholder="الجائزة (نقاط)"><select id="rw"></select><button id="draw">أعلن الفائز</button><select id="ra" aria-label="الحيوان الجائزة"></select><button id="drawa">🐾 اسحب على الحيوان</button></details>
+<details><summary>💰 تعديل رصيد</summary><select id="bm"></select><input id="bv" type="number" min="1" placeholder="المبلغ"><button id="plus">➕ زيد</button><button id="minus">➖ نقّص</button></details>
+<details><summary>🎉 حفلة الأدمن</summary><select id="en"></select><input id="ec" type="number" value="10" placeholder="النسبة %"><button id="start">ابدأ الحفلة</button><button id="stop">أوقف الحفلة</button></details>
+<details><summary>✨ حط تطويرة على حيوان عضو</summary><select id="pet"></select><select id="tn"></select><button id="give">طبّق</button></details>
+<details><summary>➕ إضافة حيوان للمتجر</summary><input id="an" placeholder="اسم الحيوان"><input id="ap" type="number" placeholder="السعر"><input id="ad" type="number" placeholder="نقاطه باليوم"><button id="add">إضافة</button></details>
+</div>
+<h2>آخر الأحداث</h2><div id="log"></div></div>
+</main><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const $=i=>document.getElementById(i),n=x=>x.toLocaleString('en-US',{maximumFractionDigits:1});
+const today=()=>new Date().toLocaleDateString('en-CA');
+const now=m=>m.balance+m.rate*Math.max(0,Math.round((Date.parse(today())-Date.parse(m.date))/864e5));
+const MU={'كريستال':7,'راديوأكتف':5,'ألماس':4,'ذهب':2,'توجيهي':5,'قلب':3,'ثلج':2,'أرجنتين':2,'اسبانيا':2,'نار':2,'تاكو':2},PRI=['ذهب','كريستال','راديوأكتف','ألماس'];
+const tagsOf=p=>p.mut?p.mut.split(' + '):[],total=t=>t.reduce((s,x)=>s+(MU[x]||0),0)||1;
+for(const id of['en','tn'])$(id).replaceChildren(...Object.entries(MU).map(([k,v])=>new Option(k+' ×'+v,k)));
+const norm=t=>t.trim().replace(/[أإآ]/g,'ا');
+let db,M={},A={},E={},N={},G={},HS={},me=null,busy=false,ready=false;
+const say=t=>$('msg').textContent=t;
+function row(t,label,fn){const d=document.createElement('div');d.className='c';const s=document.createElement('span');s.textContent=t;d.append(s);if(label){const b=document.createElement('button');b.textContent=label;b.onclick=()=>fn(b);d.append(b)}return d}
+const find=()=>0;
+const log=text=>db.doc('log/l'+Date.now()).set({t:Date.now(),text});
+async function run(f){if(busy)return;busy=true;try{await f()}catch(e){say('ما زبطت. تأكد من الإنترنت ومن صلاحية التعديل.')}busy=false;draw()}
+async function change(id,f){const m=(await db.doc('members/'+id).get()).data();const x={...m,balance:now(m),date:today(),pets:(m.pets||[]).map(p=>({...p}))};if(f(x)===false)return;await db.doc('members/'+id).set(x);return x}
+function draw(){
+$('login').hidden=!!me;$('app').hidden=!me;if(!me)return;
+const boss=me==='boss',m=M[boss?'waseem':me];$('adm').hidden=!boss;
+$('bal').textContent=m?(boss?'👑 ':'')+m.name+': '+n(now(m))+' (+'+n(m.rate)+' باليوم)':'';
+$('news').hidden=!N.text;$('news').textContent=N.text||'';
+$('party').hidden=!E.on;$('party').textContent=E.on?'🎉 حفلة أدمن: '+E.pct+'% يطلع حيوانك '+E.name+' (×'+(MU[E.name]||E.mult)+')':'';
+$('mine').replaceChildren(...((m&&m.pets)||[]).map(p=>row('🐾 '+p.name+(p.mut?' ✨'+p.mut:'')+' +'+n(p.perDay)+'/يوم')));
+const mid=boss?'waseem':me,to=$('gt').value;
+const prev=$('hs').value;$('hs').hidden=!boss;$('hs').replaceChildren(...Object.entries(M).map(([k,u])=>new Option('بيت '+u.name,k)));$('hs').value=boss&&M[prev]?prev:mid;house(boss?$('hs').value:mid);
+$('gt').replaceChildren(new Option('لنفسي',''),...Object.entries(M).filter(([k])=>k!==mid).map(([k,u])=>new Option('هدية لـ '+u.name,k)));if(M[to]&&to!==mid)$('gt').value=to;
+$('gifts').replaceChildren(...Object.entries(G).filter(([k,g])=>g.to===mid).sort((x,y)=>y[1].t-x[1].t).slice(0,5).map(([k,g])=>g.open?row('🎁 بعث لك '+g.from+' هدية '+g.animal+'، بيعطي '+n(g.perDay)+' باليوم. مبروك!'):row('📦 وصلك صندوق هدية','افتح',()=>run(()=>db.doc('gifts/'+k).set({...g,open:true})))));
+const a=Object.entries(A).sort((x,y)=>x[1].price-y[1].price);$('shop').replaceChildren(...(a.length?a.map(([k,x])=>row(x.name+' · '+n(x.price)+' · +'+n(x.perDay)+'/يوم',$('gt').value?'إهداء':'شراء',b=>buy(k,b))):[row('ما في حيوانات بعد')]));
+if(boss){const q=$('ra').value;$('ra').replaceChildren(...a.map(([k,x])=>new Option(x.name,k)));if(A[q])$('ra').value=q;const r=$('rw').value;$('rw').replaceChildren(new Option('🎲 فائز عشوائي',''),...Object.entries(M).map(([k,u])=>new Option(u.name,k)));if(M[r])$('rw').value=r;const w=$('bm').value;$('bm').replaceChildren(...Object.entries(M).map(([k,u])=>new Option(u.name+' — '+n(now(u)),k)));if(M[w])$('bm').value=w;const v=$('pet').value;$('pet').replaceChildren(...Object.entries(M).flatMap(([k,u])=>(u.pets||[]).map((p,i)=>new Option(u.name+' — '+p.name+(p.mut?' ('+p.mut+')':''),k+'|'+i))));if(v)$('pet').value=v}}
+function house(id){const u=M[id],h=HS[id];if(!u)return;
+const items=[...(h?h.items:[]).map((p,i)=>({...p,src:'h',i})),...(u.pets||[]).map((p,i)=>({n:p.name,t:p.mut,v:p.perDay,src:'p',i}))];
+const own=id===(me==='boss'?'waseem':me);
+const el=(tag,text,css)=>{const e=document.createElement(tag);e.textContent=text;e.style.cssText=css;return e};
+const out=[el('h2','بيت '+u.name,'background:#a06e42;color:#fff;border:5px solid #6e4626;border-radius:8px;text-align:center;padding:10px')];
+if(h)out.push(el('p','النوع: '+h.type+' · المساحة: '+h.space+' · ×'+h.mult+' · الناتج: '+n(h.total)+' باليوم',''));
+for(let f=0;f*10<items.length;f++){const g=el('div','','display:grid;grid-template-columns:1fr 1fr;gap:8px;border:6px solid #c3c8d1;border-radius:12px;padding:8px');
+for(const p of items.slice(f*10,f*10+10)){const c=el('div','','background:var(--card);border-radius:10px;padding:8px;text-align:center');c.append(el('b',p.n,'display:block'),el('small',p.t||'','display:block'),el('span',n(p.v)+'/d','color:#22a652;font-weight:700'));
+if(own){const b=el('button','🎁 اهدي','display:block;width:100%;margin-top:6px');b.onclick=()=>send(id,p,b);c.append(b)}g.append(c)}
+out.push(el('h3','الطابق '+(f+1),''),g)}
+if(!items.length)out.push(el('p','البيت فاضي',''));
+$('house').replaceChildren(...out)}
+function send(from,p,b){const to=$('gt').value;
+if(!to){say('اختار الشخص من «الشرا لمين؟» تحت');$('gt').scrollIntoView();return}
+if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='أكيد لـ '+M[to].name+'؟';return}
+run(async()=>{let it,name,per;
+if(p.src==='h'){const h=(await db.doc('houses/'+from).get()).data(),x=h.items[p.i];if(!x||x.n!==p.n){say('جرّب مرة تانية');return}
+const d=await db.doc('houses/'+to).get(),r=d.exists?d.data():{items:[],mult:1,space:10,total:0,type:'-'};
+h.items.splice(p.i,1);r.items.push(x);for(const o of[h,r])o.total=o.items.reduce((a,z)=>a+z.v,0)*o.mult;
+await db.doc('houses/'+from).set(h);await change(from,u=>{u.rate-=x.v*h.mult});
+await db.doc('houses/'+to).set(r);await change(to,u=>{u.rate+=x.v*r.mult});name=x.n+(x.t?' ('+x.t+')':'');per=x.v*r.mult}
+else{const a=await change(from,u=>{const x=u.pets[p.i];if(!x||x.name!==p.n)return false;it=x;u.pets.splice(p.i,1);u.rate-=x.perDay});if(!a){say('جرّب مرة تانية');return}
+await change(to,u=>{u.pets.push(it);u.rate+=it.perDay});name=it.name+(it.mut?' ('+it.mut+')':'');per=it.perDay}
+await db.doc('gifts/g'+Date.now()).set({t:Date.now(),to,from:M[from].name,animal:name,perDay:per,open:false});
+const t=M[from].name+' بعت هدية لـ '+M[to].name+' 🎁';$('gt').value='';say(t);await log(t)})}
+function buy(k,b){if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='أكيد؟';return}
+run(async()=>{const a=A[k],ev=(await db.doc('config/party').get()).data()||{};
+const lucky=ev.on&&Math.random()*100<ev.pct;const per=a.perDay*(lucky?MU[ev.name]||1:1);
+const to=$('gt').value,pet={name:a.name,base:a.perDay,perDay:per,mut:lucky?ev.name:''},give=u=>{u.rate+=per;u.pets.push(pet)};
+const x=await change(me==='boss'?'waseem':me,u=>{if(u.balance<a.price){say('رصيدك ما بكفي');return false}u.balance-=a.price;if(!to)give(u)});
+if(x&&to){const y=await change(to,give);await db.doc('gifts/g'+Date.now()).set({t:Date.now(),to,from:x.name,animal:a.name+(lucky?' '+ev.name:''),perDay:per,open:false});const t=x.name+' بعت هدية لـ '+y.name+' 🎁';$('gt').value='';say(t);await log(t);return}
+if(x){const t=x.name+' اشترى '+a.name+(lucky?' وطلع '+ev.name+' ✨':'');say(t);await log(t)}})}
+const SEED={"animals/a02":{"name":"سيف","perDay":0.5,"price":5},"animals/a03":{"name":"قطة","perDay":1,"price":10},"animals/a04":{"name":"دبدوب","perDay":2,"price":20},"animals/a05":{"name":"ساعة ذهبية","perDay":5,"price":50},"animals/a06":{"name":"فهد","perDay":7.5,"price":75},"animals/a07":{"name":"برج خليفة","perDay":10,"price":100},"animals/a08":{"name":"سيارة سبورت","perDay":15,"price":150},"animals/a09":{"name":"هالندووس","perDay":17.5,"price":175},"animals/a10":{"name":"قصر","perDay":20,"price":200},"animals/a11":{"name":"طيارة خاصة","perDay":25,"price":250},"animals/a12":{"name":"حيمار","perDay":30,"price":300},"animals/a13":{"name":"امبومة","perDay":40,"price":400},"animals/a14":{"name":"يخت فاخر","perDay":50,"price":500},"animals/a15":{"name":"ليونيل قطي","perDay":60,"price":600},"animals/a16":{"name":"اسد الماسي","perDay":75,"price":750},"animals/a17":{"name":"رونالدب","perDay":85,"price":850},"animals/a1798708659642":{"name":"ورده","perDay":0.1,"price":1},"animals/a1798708685809":{"name":"مياول","perDay":500,"price":5000},"animals/a1798708955465":{"name":"Ws dragon","perDay":150,"price":1500},"animals/a18":{"name":"Cash or card","perDay":90,"price":900},"animals/a19":{"name":"Hydra B67 Cannelloni","perDay":100,"price":1000},"animals/a21":{"name":"La Admin combinasion","perDay":250,"price":2500},"animals/a23":{"name":"هبزيتو لالاليتو","perDay":670,"price":6700},"animals/a24":{"name":"يس ماي اكزامنت","perDay":500,"price":5000},"animals/a25":{"name":"تيك تاك ساهور","perDay":600,"price":6000},"animals/a26":{"name":"دول دول دول","perDay":850,"price":8500},"animals/a27":{"name":"نو ماي اكزامنت","perDay":1000,"price":10000},"animals/a28":{"name":"باكرامات مامات","perDay":1500,"price":15000},"houses/ahmad":{"items":[{"n":"هيدرا","t":"راديوأكتف","v":500},{"n":"مياول","t":"توجيهي، الارجنتين","v":3500},{"n":"وس دراجون","t":"ذهب","v":300},{"n":"وس دراجون","t":"راديوأكتف","v":750},{"n":"دب الحب 👑 1/1","t":"ذهب","v":1000},{"n":"مياول","t":"راديوأكتف، قلب، توجيهي","v":6500},{"n":"مياول","t":"راديوأكتف","v":2500},{"n":"مياول","t":"توجيهي","v":2500},{"n":"مياول","t":"ذهب، قلب","v":2500},{"n":"سيارة سبورت 👑 1/1","t":"ذهب، نار","v":60},{"n":"مياول","t":"نار","v":1000},{"n":"هيدرا","t":"راديوأكتف، توجيهي، قلب","v":1300}],"mult":1.5,"space":12,"total":33615,"type":"عشوائي"},"houses/assistant":{"items":[{"n":"هبزيتو لالاليتو 👑 1/1","t":"ذهب","v":1340}],"mult":1,"space":10,"total":1340,"type":"هبز"},"houses/bella":{"items":[{"n":"مياول 👑 1/1","t":"كريستال","v":3500}],"mult":1,"space":10,"total":3500,"type":"قط"},"houses/joud":{"items":[{"n":"نعم امتحاني 👑 1/1","t":"توجيهي","v":2500}],"mult":1,"space":10,"total":2500,"type":"مدرسة"},"houses/noor":{"items":[{"n":"اسد الماسي","t":"أرجنتين","v":150},{"n":"يخت فاخر","t":"","v":50},{"n":"ليونيل قطي","t":"","v":60},{"n":"ليونيل قطي 👑 1/1","t":"أرجنتين، راديوأكتف","v":420},{"n":"مياول","t":"ذهب، قلب، اسبانيا","v":3500},{"n":"مياول","t":"راديوأكتف، توجيهي، قلب","v":6500}],"mult":1.5,"space":12,"total":16020,"type":"عشوائي"},"houses/waseem":{"items":[{"n":"هبزيتو لالاليتو 👑 1/1","t":"كريستال","v":6700},{"n":"تيك تاك ساهور 👑 1/1","t":"","v":600},{"n":"ستروبيري اليفنت 👑 1/1","t":"","v":5000},{"n":"Rose and teddy 👑 1/1","t":"راديوأكتف","v":5000},{"n":"لا ادمن كومبو 👑 1/1","t":"ألماس","v":1000},{"n":"كاش او بطاقه 👑 1/1","t":"ذهب","v":180}],"mult":2,"space":15,"total":36960,"type":"بيت ال١ من أصل ١"},"members/ahmad":{"balance":794779,"date":"2026-12-24","name":"أحمد","rate":33615},"members/assistant":{"balance":152721,"date":"2026-12-31","name":"المساعد","pets":[{"mut":"","name":"ورده","perDay":0.1}],"rate":1340.1},"members/bella":{"balance":0,"date":"2026-12-24","name":"بيلا","rate":3500},"members/joud":{"balance":94050,"date":"2026-12-31","name":"جود","pets":[{"mut":"","name":"ورده","perDay":0.1},{"mut":"","name":"باكرامات مامات","perDay":1500}],"rate":4000.1},"members/khalil":{"balance":31141,"date":"2026-12-31","name":"خليل","pets":[{"mut":"","name":"ورده","perDay":0.1}],"rate":0.1},"members/noor":{"balance":289730,"date":"2026-12-31","name":"نور","pets":[{"mut":"","name":"ورده","perDay":0.1},{"mut":"كريستال","name":"باكرامات مامات","perDay":10500},{"mut":"","name":"باكرامات مامات","perDay":1500}],"rate":28020.1},"members/waseem":{"balance":1069837,"date":"2027-01-01","name":"وسيم","pets":[],"rate":36960}};
+let subs=[];
+$('go').onclick=()=>run(async()=>{const id=$('ln').value,p=$('lp').value;if(!id||!p){say('اختر اسمك واكتب كلمة السر');return}
+try{await auth.signInWithEmailAndPassword(id+'@ws.app',p)}catch(e){say('الاسم أو كلمة السر غلط');return}
+$('lp').value='';say('');
+if(id==='waseem'&&!(await db.doc('members/waseem').get()).exists){say('عم نجهز البيانات...');for(const[k,v]of Object.entries(SEED))await db.doc(k).set(v);say('')}
+me=id==='waseem'?'boss':id;listen()});
+$('out').onclick=()=>{auth.signOut();subs.forEach(f=>f());subs=[];me=null;$('gt').value='';say('');draw()};
+const boss=f=>()=>{if(me==='boss')run(f)};
+const adjust=sign=>boss(async()=>{const id=$('bm').value,v=+$('bv').value;if(!id||!(v>0)){say('اكتب المبلغ');return}
+const x=await change(id,u=>{if(u.balance+sign*v<0){say('رصيده ما بكفي للخصم');return false}u.balance+=sign*v});
+if(x){const t='👑 الرئيس '+(sign>0?'زاد ':'خصم ')+n(v)+(sign>0?' لـ':' من ')+x.name;$('bv').value='';say(t);await log(t)}});
+$('plus').onclick=adjust(1);$('minus').onclick=adjust(-1);
+const announce=async text=>{await db.doc('config/news').set({text});await log(text)};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+$('mic').onclick=()=>{if(!SR){say('الميكروفون مش مدعوم هون، استعمل ميكروفون الكيبورد');return}const r=new SR();r.lang='ar';r.onresult=e=>{$('say').value=e.results[0][0].transcript};r.onerror=()=>say('الميكروفون ما اشتغل، استعمل ميكروفون الكيبورد');r.start()};
+$('evb').onclick=boss(async()=>{const e=$('evn').value.trim();if(!e)return;await announce('⚡ قام الأدمن بإضافة حدث '+e);say('انعلن الحدث')});
+$('talk').onclick=boss(async()=>{const t=$('say').value.trim(),s=$('sp').value.trim()||'وسيم الرئيس';if(!t)return;await announce('📢 '+s+': '+t);$('say').value='';say('انتشرت')});
+$('draw').onclick=boss(async()=>{const v=+$('rv').value,keys=Object.keys(M);if(!(v>0)||!keys.length){say('اكتب الجائزة');return}
+const id=$('rw').value||keys[Math.floor(Math.random()*keys.length)];const x=await change(id,u=>{u.balance+=v});
+await announce('🎉 '+x.name+' فاز بـ'+n(v)+' نقطة بالسحب!');$('rv').value='';say('الفائز: '+x.name)});
+$('drawa').onclick=boss(async()=>{const z=A[$('ra').value],keys=Object.keys(M);if(!z||!keys.length){say('اختار حيوان');return}
+const id=$('rw').value||keys[Math.floor(Math.random()*keys.length)];const x=await change(id,u=>{u.rate+=z.perDay;u.pets.push({name:z.name,perDay:z.perDay,mut:''})});
+await announce('🎉 '+x.name+' فاز بـ'+z.name+' بالسحب!');say('الفائز: '+x.name)});
+$('start').onclick=boss(async()=>{const name=$('en').value,pct=+$('ec').value,mult=MU[name];if(!name||!(pct>0&&pct<=100)||!(mult>=1)){say('تأكد من القيم');return}
+await db.doc('config/party').set({on:true,name,pct,mult});await log('🎉 بدأت حفلة الأدمن: '+name+' '+pct+'%');say('بدأت الحفلة')});
+$('stop').onclick=boss(async()=>{await db.doc('config/party').set({on:false});say('وقفت الحفلة')});
+$('give').onclick=boss(async()=>{const [id,i]=$('pet').value.split('|'),t=$('tn').value;if(!id){say('ما في حيوان');return}
+const x=await change(id,u=>{const p=u.pets[i],tags=tagsOf(p);
+if(tags.includes(t)){say('عليه هاي التطويرة أصلاً');return false}
+if(PRI.includes(t)&&tags.some(z=>PRI.includes(z))){say('عليه تطويرة أساسية، ما بيزبط تنتين');return false}
+const base=p.base??p.perDay/total(tags),nt=[...tags,t],per=base*total(nt);u.rate+=per-p.perDay;p.base=base;p.perDay=per;p.mut=nt.join(' + ')});
+if(x){await log('👑 الرئيس أعطى '+x.name+' تطويرة '+t);say('تم')}});
+$('add').onclick=boss(async()=>{const name=$('an').value.trim(),price=+$('ap').value,perDay=+$('ad').value;if(!name||!(price>0)||!(perDay>=0)){say('عبّي الاسم والسعر');return}
+await db.doc('animals/a'+Date.now()).set({name,price,perDay});$('an').value=$('ap').value=$('ad').value='';say('انضاف '+name)});
+$('hb').onclick=()=>{$('house').hidden=!$('house').hidden;if(!$('house').hidden)$('house').scrollIntoView()};
+$('hs').onchange=()=>house($('hs').value);
+$('gt').onchange=()=>draw();
+firebase.initializeApp({apiKey:"AIzaSyBxImz7DMCutOtjoql9i_4smnmnJip7f6I",authDomain:"teamws-fe5b5.firebaseapp.com",projectId:"teamws-fe5b5",appId:"1:79800302261:web:d04d7616096294c3e2dcfc"});
+db=firebase.firestore();const auth=firebase.auth();auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
+let LG=[];const showLog=()=>$('log').replaceChildren(...LG.filter(x=>Date.now()-x.t<3e5).sort((a,b)=>b.t-a.t).slice(0,10).map(x=>row(x.text)));
+setInterval(showLog,15000);
+function listen(){const fail=()=>say('تعذر تحميل البيانات، تأكد من القواعد'),map=q=>Object.fromEntries(q.docs.map(s=>[s.id,s.data()]));
+const on=(c,f)=>subs.push(db.collection(c).onSnapshot(q=>{f(q);draw()},fail));
+on('members',q=>{M=map(q)});on('animals',q=>{A=map(q)});on('config',q=>{E=map(q).party||{};N=map(q).news||{}});
+on('gifts',q=>{G=map(q)});on('houses',q=>{HS=map(q)});on('log',q=>{LG=q.docs.map(s=>s.data());showLog()})}
+ready=true;say('');
+</script></body></html>
