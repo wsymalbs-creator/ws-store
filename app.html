@@ -24,7 +24,7 @@ button{color:var(--ac);font-weight:700}
 <div id="party" class="c" hidden></div>
 <div id="mine"></div>
 <div class="f"><button id="hb">🏠 بيتي</button><select id="hs" aria-label="بيت مين" hidden></select></div><div id="house" hidden></div>
-<div id="gifts"></div>
+<div id="gifts"></div><div id="truck"></div>
 <h2>الحيوانات</h2><div class="f"><label for="gt">🎁 الشرا لمين؟</label><select id="gt"></select></div><div id="shop"></div>
 <div id="adm" class="f" hidden>
 <h2>👑 لوحة الرئيس</h2>
@@ -34,10 +34,12 @@ button{color:var(--ac);font-weight:700}
 <details><summary>💰 تعديل رصيد</summary><select id="bm"></select><input id="bv" type="number" min="1" placeholder="المبلغ"><button id="plus">➕ زيد</button><button id="minus">➖ نقّص</button></details>
 <details><summary>📦 المخزون</summary><div id="stock"></div></details>
 <details><summary>⬇️ نزّل حيوان للمتجر</summary><select id="da"></select><input id="dn" type="number" min="1" value="1" placeholder="كم نسخة"><button id="db1">نزّل</button></details>
+<details><summary>🏡 أعط بيت لعضو</summary><select id="hm"></select><select id="ht"></select><button id="hg">أعطه البيت</button></details>
+<details><summary>🚚 وس ترك</summary><input id="kn" placeholder="اسم الحيوان"><input id="kp" type="number" min="0" placeholder="سعره بالنقاط"><input id="kd" type="number" min="0" placeholder="كم بيعطي باليوم"><select id="kr"></select><button id="ka">أضف للمطلوب</button><div id="kl"></div><button id="kx">فضّي المطلوب</button><input id="kc" type="number" min="1" value="1" placeholder="كم حبة"><label><input id="kk" type="checkbox" style="width:auto"> 2× حظ</label><button id="kgo">نزّله بالترك</button></details>
 <details><summary>✨ حيوان جديد</summary><input id="xn" placeholder="اسم الحيوان"><input id="xp" type="number" placeholder="السعر"><input id="xd" type="number" placeholder="كم بيعطي باليوم"><select id="xw"></select><button id="xb">أضفه</button></details>
 <details><summary>🪂 إنزال جوي</summary><select id="aa"></select><div id="au"></div><input id="ap2" type="number" min="0" placeholder="أو/و نقاط"><button id="ab">نزّل الصندوق</button></details>
 <details><summary>🌀 كومبو</summary><div id="cb"></div><input id="cp" type="number" value="10" placeholder="النسبة %"><button id="cs">شغّل الكومبو</button></details>
-<details><summary>⏰ عدّاد الأدمن</summary><input id="tt" value="أدمن أبيوز" placeholder="اكتب الإشي"><input id="th" type="number" min="0" step="any" value="10" placeholder="بعد كم ساعة"><button id="ts">ابدأ العدّاد</button><button id="tx">احذف العدّاد</button></details>
+<details><summary>⏰ عدّاد الأدمن</summary><input id="tt" value="أدمن أبيوز" placeholder="اكتب الإشي"><label>اليوم والساعة والدقيقة<input id="th" type="datetime-local"></label><button id="ts">ابدأ العدّاد</button><button id="tx">احذف العدّاد</button></details>
 <details><summary>🎉 حفلة الأدمن</summary><select id="en"></select><input id="ec" type="number" value="10" placeholder="النسبة %"><button id="start">ابدأ الحفلة</button><button id="stop">أوقف الحفلة</button></details>
 <details><summary>✨ حط تطويرة على حيوان عضو</summary><select id="pet"></select><select id="tn"></select><button id="give">طبّق</button></details>
 <details><summary>➕ إضافة حيوان للمتجر</summary><input id="an" placeholder="اسم الحيوان"><input id="ap" type="number" placeholder="السعر"><input id="ad" type="number" placeholder="نقاطه باليوم"><button id="add">إضافة</button></details>
@@ -75,7 +77,11 @@ $('gt').replaceChildren(new Option('لنفسي',''),...Object.entries(M).filter(
 $('gifts').replaceChildren(...Object.entries(G).filter(([k,g])=>g.to===mid).sort((x,y)=>y[1].t-x[1].t).slice(0,5).map(([k,g])=>g.open?row('🎁 بعث لك '+g.from+' هدية '+g.animal+(g.perDay?'، بيعطي '+n(g.perDay)+' باليوم':'')+'. مبروك!'):row('📦 وصلك صندوق هدية','افتح',()=>run(()=>db.doc('gifts/'+k).set({...g,open:true})))));
 const a=Object.entries(A).sort((x,y)=>x[1].price-y[1].price);const vis=a.filter(([k])=>rot().includes(k)||left(k)>0);
 $('shop').replaceChildren(el('p','🔄 المتجر بيتغير بعد '+Math.ceil((18e5-Date.now()%18e5)/6e4)+' دقيقة'),...vis.map(([k,x])=>row((rar(x.name)?rar(x.name)+' · ':'')+x.name+' · '+n(x.price)+' · +'+n(x.perDay)+'/يوم'+(left(k)>0?' · باقي '+left(k):''),$('gt').value?'إهداء':'شراء',b=>buy(k,b))));
-if(boss){const w=$('xw').value,z=$('aa').value;
+truckDraw();
+if(boss){const q=$('kr').value,names=[...new Set([...Object.values(A).map(x=>x.name),...Object.keys(M).flatMap(k=>split(k).items.map(p=>clean(p.n)))])];$('kr').replaceChildren(...names.map(x=>new Option(x,x)));if(names.includes(q))$('kr').value=q;
+const hm=$('hm').value,ht=$('ht').value;$('hm').replaceChildren(...Object.entries(M).map(([k,u])=>new Option(u.name,k)));if(M[hm])$('hm').value=hm;
+$('ht').replaceChildren(...Object.keys(TH).map(x=>new Option(TH[x][0]+' '+x,x)));if(TH[ht])$('ht').value=ht;
+const w=$('xw').value,z=$('aa').value;
 $('xw').replaceChildren(new Option('🏪 للمتجر',''),...Object.entries(M).map(([k,u])=>new Option('لـ '+u.name,k)));$('xw').value=M[w]?w:'';
 $('aa').replaceChildren(new Option('بدون حيوان',''),...a.map(([k,x])=>new Option(x.name,k)));$('aa').value=A[z]?z:'';
 const v=$('da').value;$('da').replaceChildren(...a.map(([k,x])=>new Option(x.name+' — '+n(x.price),k)));if(A[v])$('da').value=v}
@@ -90,18 +96,37 @@ const label=p=>p.n+(p.t?' ('+p.t+')':'')+' · '+n(p.v)+'/d';
 function card(id,p,own){const c=el('div','','background:var(--card);border-radius:10px;padding:8px;text-align:center');
 c.append(el('b',p.n,'display:block'),el('small',p.t||'','display:block'),el('span',n(p.v)+'/d','color:#22a652;font-weight:700'));
 if(own)for(const[text,f]of[['🎁 اهدي',send],['💰 بيع بـ'+n(worth(p)),sell]]){const b=el('button',text,'display:block;width:100%;margin-top:6px');b.onclick=()=>f(id,p,b);c.append(b)}return c}
+const TH={'فضي':['🏠','#c3c8d1','#808693','polygon(6% 0,94% 0,100% 100%,0 100%)'],
+'عشوائي':['🎲','#7c5cd6','#4c3a8f','polygon(0 100%,0 30%,20% 60%,35% 0,55% 50%,75% 10%,100% 45%,100% 100%)'],
+'مدرسة':['🏫','#b5533c','#2f5d46','polygon(0 100%,50% 0,100% 100%)'],
+'هبز':['🍞','#d99a4e','#a8692a','ellipse(50% 100% at 50% 100%)'],
+'قط':['🐱','#f29ac0','#c65d8a','polygon(0 100%,8% 0,30% 55%,70% 55%,92% 0,100% 100%)'],
+'بيت ال١ من أصل ١':['👑','#f5c542','#b8860b','polygon(0 100%,0 10%,25% 55%,50% 0,75% 55%,100% 10%,100% 100%)']};
+const HM={'ذهب':1.5,'ألماس':1.5,'راديوأكتف':1.5,'كريستال':1.5,'ستروبيري':2,'هيدليس':2};
+Object.assign(TH,{'ذهب':['🪙','#ffd54a','#c99700','polygon(0 100%,50% 0,100% 100%)'],'ألماس':['💎','#8fe3ff','#2a9fc7','polygon(0 45%,25% 0,75% 0,100% 45%,50% 100%)'],
+'راديوأكتف':['☢️','#8cff3a','#3d7a14','polygon(0 100%,15% 20%,85% 20%,100% 100%)'],'كريستال':['🔮','#c79bff','#7b3fd1','polygon(0 100%,20% 15%,35% 60%,50% 0,65% 60%,80% 15%,100% 100%)'],
+'ستروبيري':['🍓','#e8384f','#3f9b3a','ellipse(50% 100% at 50% 100%)'],'هيدليس':['🎃','#2b2233','#e8730c','polygon(0 100%,0 40%,20% 0,40% 45%,60% 45%,80% 0,100% 40%,100% 100%)']});
+const earned=id=>{const it=split(id).items,tg=p=>(p.t||'').split(/[،+]/).map(x=>x.trim()).map(x=>x==='الماس'?'ألماس':x);
+return[...PRI.filter(t=>it.filter(p=>tg(p).includes(t)).length>=15),...(it.some(p=>/ستروبيري|strawberry/i.test(p.n))?['ستروبيري']:[]),...(it.some(p=>/هيدليس|headless/i.test(p.n))?['هيدليس']:[])]};
+const owned=id=>[...new Set(['فضي',HS[id]&&HS[id].type,...(M[id].houses||[]),...earned(id)])].filter(x=>TH[x]);
+function skinOf(id){const o=owned(id),h=HS[id];if(o.includes(M[id].skin))return M[id].skin;
+const best=o.filter(x=>HM[x]).sort((a,b)=>HM[b]-HM[a])[0];return best&&HM[best]>=(h&&h.mult||1)?best:o.includes(h&&h.type)?h.type:'فضي'}
 function house(id){const u=M[id];if(!u)return;const{h,items,space,shown,extra}=split(id),own=id===(me==='boss'?'waseem':me);
 const out=[el('h2','بيت '+u.name,'background:#a06e42;color:#fff;border:5px solid #6e4626;border-radius:8px;text-align:center;padding:10px'),
 el('p',(h?'النوع: '+h.type+' · ×'+h.mult+' · ':'')+'المساحة: '+shown.length+'/'+space)];
 if(own){const b=el('button',u.best?'↩️ الترتيب العادي':'💪 حط أقوى الحيوانات','width:100%');b.onclick=()=>run(()=>change(id,x=>{x.best=!x.best}));out.push(b)}
-const grid=list=>{const g=el('div','','display:grid;grid-template-columns:1fr 1fr;gap:8px;border:6px solid #c3c8d1;border-radius:12px;padding:8px');g.append(...list.map(p=>card(id,p,own)));return g};
+const skin=skinOf(id),[ico,wall,roof,shape]=TH[skin];
+if(own){const sel=el('select','','width:100%;margin:6px 0');sel.setAttribute('aria-label','شكل البيت');sel.append(...owned(id).map(x=>new Option('شكل البيت: '+TH[x][0]+' '+x+(HM[x]?' ×'+HM[x]:''),x)));sel.value=skin;sel.onchange=()=>run(()=>change(id,y=>{y.skin=sel.value}));out.push(sel)}
+out.push(el('div',ico,'height:90px;margin-top:10px;display:flex;align-items:flex-end;justify-content:center;font-size:40px;background:'+roof+';clip-path:'+shape));
+const grid=list=>{const g=el('div','','display:grid;grid-template-columns:1fr 1fr;gap:8px;border:8px solid '+wall+';background:'+wall+'33;border-radius:0 0 14px 14px;padding:8px;margin-bottom:8px');g.append(...list.map(p=>card(id,p,own)));return g};
 for(let f=0;f*10<shown.length;f++)out.push(el('h3','الطابق '+(f+1)),grid(shown.slice(f*10,f*10+10)));
 if(extra.length)out.push(el('h3','📦 بالمخزون ('+extra.length+')'),grid(extra));
 if(!items.length)out.push(el('p','البيت فاضي'));$('house').replaceChildren(...out)}
-const tried=new Set();
+const tried=new Map();
 function sync(){if(!me||busy||!gotH)return;
-for(const id in M){const{h,extra}=split(id),v=Math.round(extra.reduce((a,p)=>a+p.v*(p.src==='h'?h.mult:1),0)*10)/10;
-if(v===(M[id].idle||0)||tried.has(id+':'+v+':'+M[id].rate))continue;tried.add(id+':'+v+':'+M[id].rate);run(()=>change(id,x=>{x.idle=v}));return}}
+for(const id in M){const{h,extra,shown}=split(id),val=p=>p.v*(p.src==='h'?h.mult:1),sum=(l,f)=>l.reduce((a,p)=>a+f(p),0),x=HM[skinOf(id)];
+const v=Math.round((sum(extra,val)-(x?x*sum(shown,p=>p.v)-sum(shown,val):0))*10)/10,key=v+':'+M[id].rate;
+if(v===(M[id].idle||0)||tried.get(id)===key)continue;tried.set(id,key);run(()=>change(id,u=>{u.idle=v}));return}}
 function back(id,p){run(async()=>{tried.clear();if(p.src==='h'){const h=(await db.doc('houses/'+id).get()).data();if(h.items[p.i]?.n!==p.n){say('جرّب مرة تانية');return}h.items[p.i].pin=Date.now();await db.doc('houses/'+id).set(h)}
 else await change(id,u=>{if(u.pets[p.i]?.name!==p.n)return false;u.pets[p.i].pin=Date.now()});say('رجع '+p.n+' لبيت '+M[id].name)})}
 function sell(id,p,b){const price=worth(p);if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='أكيد؟ بـ'+n(price);return}
@@ -173,8 +198,8 @@ let TM={},gotH=false;setInterval(sync,2000);
 const tick=()=>{$('timer').hidden=!TM.at;if(!TM.at)return;const s=Math.max(0,Math.floor((TM.at-Date.now())/1000)),z=x=>String(x).padStart(2,'0');
 $('timer').textContent=s?'⏰ '+TM.text+' بعد '+Math.floor(s/3600)+':'+z(Math.floor(s/60)%60)+':'+z(s%60):'🔥 '+TM.text+' بلّش هلأ!'};
 setInterval(tick,1000);
-$('ts').onclick=()=>{if(me!=='boss')return;run(async()=>{const text=$('tt').value.trim(),h=+$('th').value;if(!text||!(h>0)){say('اكتب الإشي وعدد الساعات');return}
-await db.doc('config/timer').set({text,at:Date.now()+h*36e5});say('بلّش العدّاد')})};
+$('ts').onclick=()=>{if(me!=='boss')return;run(async()=>{const text=$('tt').value.trim(),at=Date.parse($('th').value);if(!text||!(at>Date.now())){say('اكتب الإشي واختار وقت لقدّام');return}
+await db.doc('config/timer').set({text,at});say('بلّش العدّاد')})};
 $('tx').onclick=()=>{if(me!=='boss')return;run(async()=>{await db.doc('config/timer').set({});say('انحذف العدّاد')})};
 let AC,seen={};
 const audio=()=>{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();return AC};
@@ -257,6 +282,29 @@ let queue=Promise.resolve();
 setInterval(()=>{if(!me||!E.on||!(E.list||[E.name]).includes('تاكو'))return;const b=el('button','🌮','position:fixed;top:0;left:'+Math.random()*80+'vw;z-index:24;font-size:40px;background:none;border:0');
 const a=b.animate([{transform:'translateY(-60px)'},{transform:'translateY(100vh)'}],{duration:7000,fill:'forwards'});a.onfinish=()=>b.remove();
 b.onpointerdown=()=>{b.remove();const v=100+Math.floor(Math.random()*901),to=myId();queue=queue.then(()=>change(to,u=>{u.balance+=v})).then(()=>{say('🌮 +'+n(v)+' نقطة');draw()}).catch(()=>say('ما انحسبت'))};document.body.append(b)},12000);
+$('hg').onclick=()=>{if(me!=='boss')return;run(async()=>{const id=$('hm').value,t=$('ht').value;await change(id,u=>{u.houses=[...new Set([...(u.houses||[]),t])]});say('أخد '+M[id].name+' بيت '+t)})};
+let hl=false;
+setInterval(()=>{if(me!=='boss'||hl||!gotH||!M.assistant)return;hl=true;
+if(Object.keys(M).some(k=>split(k).items.some(p=>/هيدليس|headless/i.test(p.n))))return;
+run(()=>change('assistant',u=>{u.pets.push({name:'Headless Horseman (هيدليس)',price:100000,base:10000,perDay:10000,mut:''});u.rate+=10000}))},4000);
+const clean=x=>x.replace(' 👑 1/1','').trim();let need=[];
+const showNeed=()=>$('kl').textContent=need.length?'المطلوب: '+need.join('، '):'';
+$('ka').onclick=()=>{if($('kr').value){need.push($('kr').value);showNeed()}};$('kx').onclick=()=>{need=[];showNeed()};
+$('kgo').onclick=()=>{if(me!=='boss')return;run(async()=>{const name=$('kn').value.trim(),price=+$('kp').value,perDay=+$('kd').value,left=Math.floor(+$('kc').value);
+if(!name||!(price>=0)||!(perDay>=0)||!(left>0)){say('عبّي الاسم والسعر والنقاط والعدد');return}
+await db.doc('gifts/truck_'+Date.now()).set({truck:true,name,price,perDay,need,left,luck:$('kk').checked});await announce('🚚 وس ترك جاب: '+name);need=[];showNeed();$('kn').value='';say('نزل بالترك')})};
+function pick(id,req){const pool=split(id).items.slice().sort((a,b)=>a.v-b.v),out=[];for(const r of req){const i=pool.findIndex(p=>clean(p.n)===r);if(i<0)return null;out.push(...pool.splice(i,1))}return out}
+function truckDraw(){const list=Object.entries(G).filter(([k,g])=>g.truck&&g.left>0);
+$('truck').replaceChildren(...(list.length?[el('h2','🚚 وس ترك'),...list.map(([k,g])=>row(g.name+' · '+n(g.price)+' · +'+n(g.perDay)+'/يوم · باقي '+g.left+(g.luck?' · 🍀 2× حظ':'')+(g.need.length?' · بدك: '+g.need.join('، '):''),'جيبه',b=>craft(k,b)))]:[]))}
+function craft(k,b){const id=me==='boss'?'waseem':me,g=G[k],use=pick(id,g.need);
+if(!use){say('ناقصك حيوانات من المطلوب');return}if(now(M[id])<g.price){say('رصيدك ما بكفي');return}
+if(b.dataset.ok!=='1'){b.dataset.ok='1';b.textContent='أكيد؟ بيروح منك: '+(use.map(label).join('، ')||'بس النقاط');return}
+run(async()=>{const r=db.doc('gifts/'+k),ok=await db.runTransaction(async t=>{const d=await t.get(r);if(!(d.data().left>0))return false;t.update(r,{left:d.data().left-1});return true});if(!ok){say('خلص');return}
+const hIdx=use.filter(p=>p.src==='h').map(p=>p.i),pIdx=use.filter(p=>p.src==='p').map(p=>p.i);let lost=0;
+if(hIdx.length){const h=(await db.doc('houses/'+id).get()).data();lost=h.items.filter((x,i)=>hIdx.includes(i)).reduce((a,x)=>a+x.v*h.mult,0);h.items=h.items.filter((x,i)=>!hIdx.includes(i));h.total=h.items.reduce((a,x)=>a+x.v,0)*h.mult;await db.doc('houses/'+id).set(h)}
+const tags=Math.random()<(g.luck?.5:.25)?[Object.keys(MU)[Math.floor(Math.random()*Object.keys(MU).length)]]:[],per=g.perDay*total(tags),mut=tags.join(' + ');
+await change(id,u=>{lost+=u.pets.filter((x,i)=>pIdx.includes(i)).reduce((a,x)=>a+x.perDay,0);u.pets=u.pets.filter((x,i)=>!pIdx.includes(i));u.pets.push({name:g.name,price:g.price,base:g.perDay,perDay:per,mut});u.rate+=per-lost;u.balance-=g.price});
+const t=M[id].name+' جاب '+g.name+(mut?' وطلع '+mut+' ✨':'')+' من وس ترك';say(t);await log(t)})}
 firebase.initializeApp({apiKey:"AIzaSyBxImz7DMCutOtjoql9i_4smnmnJip7f6I",authDomain:"teamws-fe5b5.firebaseapp.com",projectId:"teamws-fe5b5",appId:"1:79800302261:web:d04d7616096294c3e2dcfc"});
 db=firebase.firestore();const auth=firebase.auth();auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
 let LG=[];const showLog=()=>$('log').replaceChildren(...LG.filter(x=>Date.now()-x.t<3e5).sort((a,b)=>b.t-a.t).slice(0,10).map(x=>row(x.text)));
